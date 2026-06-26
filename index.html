@@ -52,13 +52,13 @@
         <!-- In-flight Controls (for touch devices/HUD buttons) -->
         <div id="controls" class="controls-overlay hidden">
             <div class="control-group">
-                <button id="btn-pitch-down" class="btn-hud">
-                    ▲
-                    <span>Nose Down</span>
-                </button>
                 <button id="btn-pitch-up" class="btn-hud">
-                    ▼
-                    <span>Nose Up</span>
+                    ↺
+                    <span>CCW (Up)</span>
+                </button>
+                <button id="btn-pitch-down" class="btn-hud">
+                    ↻
+                    <span>CW (Down)</span>
                 </button>
             </div>
             <div class="control-group">
@@ -89,27 +89,34 @@
             </div>
         </div>
 
-        <!-- RUN-UP / READY SCREEN OVERLAY -->
-        <div id="run-screen" class="screen-overlay hidden">
-            <div class="ui-panel panel-card">
-                <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.8rem; margin-bottom: 10px; color: var(--accent-orange);">RUN UP PHASE</h2>
-                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">
-                    左右キー（<kbd class="kbd-hint">A</kbd> / <kbd class="kbd-hint">D</kbd> または <kbd class="kbd-hint">←</kbd> / <kbd class="kbd-hint">→</kbd>）を交互に連打して助走速度を上げろ！<br>
-                    スマホは下の「RUN」ボタンを連打！
-                </p>
-                
-                <div style="font-family: 'Orbitron', sans-serif; font-size: 1.2rem; margin-bottom: 5px;">RUN SPEED</div>
-                <div id="run-speed-text" style="font-family: 'Orbitron', sans-serif; font-size: 2.2rem; font-weight: bold; color: var(--accent-blue); margin-bottom: 10px;">0.0 m/s</div>
-                
+        <!-- RUN-UP / READY BOTTOM CONTROLS (No full screen blur overlay) -->
+        <div id="run-screen" class="run-controls-overlay hidden">
+            <!-- Left run button -->
+            <div class="control-group">
+                <button id="btn-run-left" class="btn-hud run-btn">
+                    ◀
+                    <span>RUN L</span>
+                </button>
+            </div>
+            
+            <!-- Center telemetry & progress -->
+            <div class="run-center-panel">
+                <div class="run-speed-display">
+                    <span class="run-label">RUN SPEED</span>
+                    <span id="run-speed-text">0.0 m/s</span>
+                </div>
                 <div class="run-bar-outer">
                     <div id="run-bar" class="run-bar-inner"></div>
                 </div>
-
-                <div style="margin-top: 25px; display: flex; justify-content: center; gap: 15px;">
-                    <button id="btn-run-left" class="btn-hud" style="width: 72px; height: 72px; font-size: 1.5rem; border-color: var(--accent-orange);">◀</button>
-                    <button id="btn-run-right" class="btn-hud" style="width: 72px; height: 72px; font-size: 1.5rem; border-color: var(--accent-orange);">▶</button>
-                </div>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 15px;">※ 交互にタップすると加速します</p>
+                <div class="run-tip">Tap Left/Right Alternately! (左右交互連打)</div>
+            </div>
+            
+            <!-- Right run button -->
+            <div class="control-group">
+                <button id="btn-run-right" class="btn-hud run-btn">
+                    ▶
+                    <span>RUN R</span>
+                </button>
             </div>
         </div>
 

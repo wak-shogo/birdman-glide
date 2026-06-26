@@ -171,14 +171,25 @@ function setupEventListeners() {
     });
 
     // Run Buttons (Mobile)
-    document.getElementById('btn-run-left').addEventListener('click', () => {
+    const handleRunLeft = (e) => {
+        if (e) e.preventDefault();
         isTouch = true;
         registerRunStep('left');
-    });
-    document.getElementById('btn-run-right').addEventListener('click', () => {
+    };
+    const handleRunRight = (e) => {
+        if (e) e.preventDefault();
         isTouch = true;
         registerRunStep('right');
-    });
+    };
+
+    const btnRunLeft = document.getElementById('btn-run-left');
+    const btnRunRight = document.getElementById('btn-run-right');
+
+    btnRunLeft.addEventListener('click', handleRunLeft);
+    btnRunLeft.addEventListener('touchstart', handleRunLeft);
+
+    btnRunRight.addEventListener('click', handleRunRight);
+    btnRunRight.addEventListener('touchstart', handleRunRight);
 
     // Flight controls (Pitch)
     const btnPitchUp = document.getElementById('btn-pitch-up');
