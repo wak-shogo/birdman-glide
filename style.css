@@ -22,13 +22,17 @@
     -webkit-user-select: none;
 }
 
+html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+}
+
 body {
     background-color: var(--bg-dark);
     color: var(--text-primary);
     font-family: 'Montserrat', sans-serif;
-    overflow: hidden;
-    width: 100vw;
-    height: 100vh;
 }
 
 #game-container {
@@ -61,6 +65,14 @@ canvas {
     z-index: 10;
 }
 
+/* Utility Classes */
+.hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
 /* Screen Overlays */
 .screen-overlay {
     position: absolute;
@@ -75,12 +87,6 @@ canvas {
     background: rgba(5, 7, 12, 0.5);
     backdrop-filter: blur(4px);
     transition: opacity 0.4s ease, visibility 0.4s ease;
-}
-
-.screen-overlay.hidden {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
 }
 
 /* Title Screen */
@@ -422,14 +428,15 @@ canvas {
 /* Flight Control Panels (Mobile / UI Buttons) */
 .controls-overlay {
     position: absolute;
-    bottom: 20px;
-    left: 20px;
-    right: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: calc(20px + env(safe-area-inset-left));
+    right: calc(20px + env(safe-area-inset-right));
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     pointer-events: none;
     z-index: 5;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
 }
 
 .control-group {
@@ -579,21 +586,15 @@ canvas {
 /* Runup Bottom Controls styling */
 .run-controls-overlay {
     position: absolute;
-    bottom: 20px;
-    left: 20px;
-    right: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    left: calc(20px + env(safe-area-inset-left));
+    right: calc(20px + env(safe-area-inset-right));
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     pointer-events: none;
     z-index: 5;
-    transition: opacity 0.4s ease, visibility 0.4s ease;
-}
-
-.run-controls-overlay.hidden {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
 }
 
 .run-controls-overlay .control-group {
@@ -674,9 +675,15 @@ canvas {
 
 @media(max-width: 640px) {
     .run-controls-overlay {
-        bottom: 10px;
-        left: 10px;
-        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        left: calc(10px + env(safe-area-inset-left));
+        right: calc(10px + env(safe-area-inset-right));
+    }
+    
+    .controls-overlay {
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        left: calc(10px + env(safe-area-inset-left));
+        right: calc(10px + env(safe-area-inset-right));
     }
     
     .run-center-panel {
