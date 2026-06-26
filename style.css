@@ -63,7 +63,12 @@ canvas {
     box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     z-index: 10;
+    max-height: 95dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
 }
+
 
 /* Utility Classes */
 .hidden {
@@ -184,15 +189,19 @@ canvas {
 .garage-container {
     max-width: 700px;
     width: 95%;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
 }
 
 .garage-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     border-bottom: 1px solid var(--panel-border);
-    padding-bottom: 15px;
+    padding-bottom: 12px;
+    flex-shrink: 0;
 }
 
 .garage-title {
@@ -213,9 +222,13 @@ canvas {
 
 .upgrades-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    padding-right: 6px;
 }
 
 .upgrade-card {
@@ -557,15 +570,97 @@ canvas {
 }
 
 /* Responsive adjustments */
-@media(max-width: 640px) {
+@media(max-width: 640px), (max-height: 680px) {
+    .ui-panel {
+        padding: 16px;
+    }
+    
     .title-logo {
         font-size: 2rem;
+        margin-bottom: 4px;
+    }
+    
+    .subtitle {
+        font-size: 0.8rem;
+        margin-bottom: 15px;
+    }
+    
+    .leaderboard-title {
+        font-size: 0.95rem;
+        margin-top: 10px;
+    }
+    
+    .leaderboard-list {
+        max-height: 100px;
+        margin-bottom: 15px;
+    }
+    
+    .garage-header {
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+    }
+    
+    .garage-title {
+        font-size: 1.2rem;
+    }
+    
+    .bank-info {
+        font-size: 1rem;
     }
     
     .upgrades-grid {
+        gap: 8px;
+        margin-bottom: 12px;
         grid-template-columns: 1fr;
     }
     
+    .upgrade-card {
+        padding: 10px 12px;
+    }
+    
+    .upgrade-info {
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    
+    .upgrade-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 1.3rem;
+        border-radius: 6px;
+    }
+    
+    .upgrade-name {
+        font-size: 0.9rem;
+    }
+    
+    .upgrade-desc {
+        font-size: 0.75rem;
+    }
+    
+    .upgrade-stats {
+        font-size: 0.75rem;
+        margin-top: 4px;
+    }
+    
+    .upgrade-action {
+        margin-top: 4px;
+    }
+    
+    .upgrade-cost {
+        font-size: 0.85rem;
+    }
+    
+    .btn-upgrade {
+        padding: 4px 12px;
+        font-size: 0.8rem;
+    }
+    
+    .btn-primary {
+        padding: 10px 20px;
+        font-size: 0.95rem;
+    }
+
     .hud-panel {
         font-size: 0.8rem;
         padding: 6px 12px;
@@ -582,6 +677,7 @@ canvas {
         height: 68px;
     }
 }
+
 
 /* Runup Bottom Controls styling */
 .run-controls-overlay {

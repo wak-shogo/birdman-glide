@@ -114,6 +114,244 @@ const screens = {
 const hud = document.getElementById('hud');
 const controlsOverlay = document.getElementById('controls');
 
+// --- AUDIO SYSTEM (Web Audio API Synthesizer) ---
+const audio = {
+    ctx: null,
+    glideSource: null,
+    glideFilter: null,
+    glideGain: null,
+    propellerOsc: null,
+    propellerGain: null,
+    lastStallWarningTime: 0,
+
+    init() {
+        if (this.ctx) {
+            if (this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+            return;
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        this.ctx = new AudioContextClass();
+        
+        // Setup continuous wind noise for gliding
+        this.setupGlideWind();
+        
+        // Setup propeller humming sound
+        this.setupPropellerSound();
+    },
+
+    playClick() {
+        this.init();
+        if (!this.ctx) return;
+        
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.08);
+        
+        gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+    },
+
+    playUpgrade() {
+        this.init();
+        if (!this.ctx) return;
+        
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, index) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + index * 0.08);
+            
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.1, now + index * 0.08 + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.08 + 0.25);
+            
+            osc.start(now + index * 0.08);
+            osc.stop(now + index * 0.08 + 0.25);
+        });
+    },
+
+    playRunStep() {
+        this.init();
+        if (!this.ctx) return;
+        
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(120, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.08);
+        
+        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+    },
+
+    playJump() {
+        this.init();
+        if (!this.ctx) return;
+        
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(550, this.ctx.currentTime + 0.35);
+        
+        gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.35);
+    },
+
+    setupGlideWind() {
+        const bufferSize = 2 * this.ctx.sampleRate;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+        }
+        
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        noise.loop = true;
+        
+        this.glideFilter = this.ctx.createBiquadFilter();
+        this.glideFilter.type = 'lowpass';
+        this.glideFilter.frequency.setValueAtTime(350, this.ctx.currentTime);
+        
+        this.glideGain = this.ctx.createGain();
+        this.glideGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        
+        noise.connect(this.glideFilter);
+        this.glideFilter.connect(this.glideGain);
+        this.glideGain.connect(this.ctx.destination);
+        
+        noise.start();
+        this.glideSource = noise;
+    },
+
+    updateGlideWind(speed, isActive) {
+        if (!this.ctx) return;
+        if (!isActive) {
+            this.glideGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+            return;
+        }
+        
+        const normalizedSpeed = Math.min(1.0, speed / 22);
+        const targetVol = normalizedSpeed * 0.06;
+        const targetCutoff = 150 + normalizedSpeed * 950;
+        
+        this.glideGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.08);
+        this.glideFilter.frequency.setTargetAtTime(targetCutoff, this.ctx.currentTime, 0.08);
+    },
+
+    setupPropellerSound() {
+        this.propellerOsc = this.ctx.createOscillator();
+        this.propellerOsc.type = 'triangle';
+        this.propellerOsc.frequency.setValueAtTime(50, this.ctx.currentTime);
+        
+        this.propellerGain = this.ctx.createGain();
+        this.propellerGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        
+        this.propellerOsc.connect(this.propellerGain);
+        this.propellerGain.connect(this.ctx.destination);
+        this.propellerOsc.start();
+    },
+
+    updatePropellerSound(isPedaling, stamina) {
+        if (!this.ctx) return;
+        
+        if (isPedaling && stamina > 0) {
+            this.propellerGain.gain.setTargetAtTime(0.18, this.ctx.currentTime, 0.05);
+            this.propellerOsc.frequency.setTargetAtTime(85, this.ctx.currentTime, 0.15);
+        } else {
+            this.propellerGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+            this.propellerOsc.frequency.setTargetAtTime(50, this.ctx.currentTime, 0.2);
+        }
+    },
+
+    playSplash() {
+        this.init();
+        if (!this.ctx) return;
+        
+        const bufferSize = 0.5 * this.ctx.sampleRate;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+        }
+        
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(250, this.ctx.currentTime);
+        filter.Q.setValueAtTime(2.0, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.45);
+        
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
+        
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        noise.start();
+        noise.stop(this.ctx.currentTime + 0.5);
+    },
+
+    updateStallWarning(isStalled, isActive) {
+        if (!this.ctx || !isActive) return;
+        
+        if (isStalled) {
+            const now = this.ctx.currentTime;
+            if (now - this.lastStallWarningTime > 0.4) {
+                this.lastStallWarningTime = now;
+                
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, now);
+                
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.setValueAtTime(0.06, now + 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                
+                osc.start();
+                osc.stop(now + 0.2);
+            }
+        }
+    }
+};
+
 // --- INITIALIZATION ---
 window.addEventListener('DOMContentLoaded', () => {
     canvas = document.getElementById('gameCanvas');
@@ -167,6 +405,7 @@ function setupEventListeners() {
 
     // Start button
     document.getElementById('btn-start').addEventListener('click', () => {
+        audio.playClick();
         changeState(STATE_RUNUP);
     });
 
@@ -200,6 +439,7 @@ function setupEventListeners() {
     
     const startPitching = (dir) => {
         isTouch = true;
+        audio.init(); // Initialize audio context on player pitch touch
         if (pitchInterval) clearInterval(pitchInterval);
         pitchInterval = setInterval(() => {
             if (gameState === STATE_FLIGHT) {
@@ -233,6 +473,7 @@ function setupEventListeners() {
     const btnPedal = document.getElementById('btn-pedal');
     btnPedal.addEventListener('mousedown', () => {
         isTouch = true;
+        audio.init(); // Initialize audio context on pedal action
         glider.isPedaling = true;
     });
     btnPedal.addEventListener('mouseup', () => {
@@ -241,6 +482,7 @@ function setupEventListeners() {
     btnPedal.addEventListener('touchstart', (e) => {
         e.preventDefault();
         isTouch = true;
+        audio.init();
         glider.isPedaling = true;
     });
     btnPedal.addEventListener('touchend', () => {
@@ -249,6 +491,7 @@ function setupEventListeners() {
 
     // Result screen transition
     document.getElementById('btn-to-garage').addEventListener('click', () => {
+        audio.playClick();
         changeState(STATE_GARAGE);
     });
 
@@ -259,10 +502,12 @@ function setupEventListeners() {
     document.getElementById('btn-upgrade-prop').addEventListener('click', () => buyUpgrade('propeller'));
 
     document.getElementById('btn-back-title').addEventListener('click', () => {
+        audio.playClick();
         changeState(STATE_TITLE);
     });
 
     document.getElementById('btn-launch').addEventListener('click', () => {
+        audio.playClick();
         changeState(STATE_RUNUP);
     });
 }
@@ -275,6 +520,12 @@ function changeState(newState) {
     Object.values(screens).forEach(screen => screen.classList.add('hidden'));
     hud.classList.add('hidden');
     controlsOverlay.classList.add('hidden');
+
+    // Turn off continuous flight sounds if leaving flight state
+    if (gameState !== STATE_FLIGHT) {
+        audio.updateGlideWind(0, false);
+        audio.updatePropellerSound(false, 0);
+    }
 
     switch (gameState) {
         case STATE_TITLE:
@@ -296,6 +547,7 @@ function changeState(newState) {
         case STATE_RESULT:
             screens.result.classList.remove('hidden');
             showResult();
+            audio.playSplash();
             break;
             
         case STATE_GARAGE:
@@ -330,6 +582,8 @@ function registerRunStep(side) {
         
         runUp.lastKeyPressed = side;
         runUp.runnerAnimFrame += 1;
+        
+        audio.playRunStep();
     } else {
         // Tripped or misstep: Decelerate slightly
         runUp.speed = Math.max(0, runUp.speed - 0.4);
@@ -390,6 +644,8 @@ function initFlight() {
 
     // Reset particles
     particles = [];
+
+    audio.playJump();
 }
 
 function pedalThrust() {
@@ -565,6 +821,11 @@ function updateFlight() {
 
     // Update flight HUD UI
     updateHUD(airspeed);
+
+    // Update synthesizers audio output
+    audio.updateGlideWind(airspeed, true);
+    audio.updatePropellerSound(keys[' '] || glider.isPedaling, glider.stamina);
+    audio.updateStallWarning(glider.isStalled, true);
 }
 
 function updateHUD(airspeed) {
@@ -678,7 +939,10 @@ function updateUpgradeRow(prefix, level, key, icon, statDesc, isUnlock = false) 
 
 function buyUpgrade(key) {
     const currentLv = upgrades[key];
-    if (currentLv >= 5) return;
+    if (currentLv >= 5) {
+        audio.playClick();
+        return;
+    }
 
     const cost = UPGRADE_COSTS[key][currentLv];
     if (credits >= cost) {
@@ -686,6 +950,9 @@ function buyUpgrade(key) {
         upgrades[key] += 1;
         saveGame();
         updateGarageUI();
+        audio.playUpgrade();
+    } else {
+        audio.playClick();
     }
 }
 
