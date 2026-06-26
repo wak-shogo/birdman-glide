@@ -439,6 +439,15 @@ function updateFlight() {
     // Flight Path Angle (angle of airspeed vector)
     const flightPathAngle = Math.atan2(relativeVy, relativeVx);
     
+    // Windvane stability: pitch naturally aligns with flight path
+    // Apply restoring torque to pitch to prevent runaway AoA
+    const stabilityFactor = glider.isStalled ? 0.01 : 0.04;
+    glider.pitch += (flightPathAngle - glider.pitch) * stabilityFactor;
+    
+    // Re-limit pitch angle after windvane adjustment
+    const finalPitchLimit = 40 * Math.PI / 180;
+    glider.pitch = Math.max(-finalPitchLimit, Math.min(finalPitchLimit, glider.pitch));
+    
     // Angle of Attack (AoA): Pitch angle relative to flight path
     glider.aoa = glider.pitch - flightPathAngle;
 
@@ -450,8 +459,8 @@ function updateFlight() {
     let cL = 0;
     let cD = 0;
     
-    const stallAngle = 14 * Math.PI / 180; // Stall begins around 14 degrees
-    const minStallAngle = -8 * Math.PI / 180; // Stall on negative angle
+    const stallAngle = 17 * Math.PI / 180; // Stall begins around 17 degrees
+    const minStallAngle = -10 * Math.PI / 180; // Stall on negative angle
 
     // Stall state check
     if (glider.aoa > stallAngle || glider.aoa < minStallAngle) {
@@ -462,23 +471,24 @@ function updateFlight() {
 
     // Lift coefficient model
     if (!glider.isStalled) {
-        // Linear region: C_L is roughly proportional to AoA
-        cL = 2 * Math.PI * glider.aoa; // 2*pi per radian (flat plate theory)
+        // Cambered airfoil: has lift at zero AoA (C_L0 ≈ 0.45)
+        const cL0 = 0.45;
+        cL = cL0 + 2 * Math.PI * glider.aoa;
         
         // Induced drag + parasitic drag: C_D = C_D0 + K * C_L^2
         const cD0 = 0.035; // Parasitic drag coeff
-        const K = 0.06;    // Induced drag factor
+        const K = 0.055;   // Induced drag factor (slightly lower to improve glide)
         cD = cD0 + K * cL * cL;
     } else {
         // Stalled state: Lift drops dramatically, drag skyrockets
         if (glider.aoa > stallAngle) {
             // High angle stall
-            cL = 0.4 * Math.cos(glider.aoa); 
-            cD = 0.45 + 0.3 * Math.sin(glider.aoa);
+            cL = 0.3 * Math.cos(glider.aoa); 
+            cD = 0.4 + 0.25 * Math.sin(glider.aoa);
         } else {
             // Negative stall
-            cL = -0.3 * Math.cos(glider.aoa);
-            cD = 0.45;
+            cL = -0.2 * Math.cos(glider.aoa);
+            cD = 0.4;
         }
     }
 
