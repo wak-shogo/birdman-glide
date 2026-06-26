@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Birdman Glide 2D - 鳥人間コンテスト滑空シミュレーター</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Canvas for the game view -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Dynamic HUD (Only visible during flight) -->
+        <div id="hud" class="hud-container hidden">
+            <div class="hud-left hud-panel">
+                <div class="hud-item">
+                    <span class="hud-label">Distance</span>
+                    <span id="hud-distance" class="hud-value highlight">0.0 m</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Altitude</span>
+                    <span id="hud-altitude" class="hud-value">10.0 m</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Airspeed</span>
+                    <span id="hud-airspeed" class="hud-value">0.0 m/s</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">AoA</span>
+                    <span id="hud-aoa" class="hud-value">0.0°</span>
+                </div>
+            </div>
+            
+            <div class="hud-right hud-panel">
+                <div id="stamina-hud-item" class="hud-item">
+                    <span class="hud-label">Stamina</span>
+                    <div class="bar-container">
+                        <div id="hud-stamina-bar" class="bar-fill stamina"></div>
+                    </div>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">L/D Ratio</span>
+                    <span id="hud-ld-ratio" class="hud-value highlight">0.0</span>
+                </div>
+                <div id="stall-warning" class="hud-item hidden">
+                    <span class="hud-value danger">STALL (失速)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- In-flight Controls (for touch devices/HUD buttons) -->
+        <div id="controls" class="controls-overlay hidden">
+            <div class="control-group">
+                <button id="btn-pitch-down" class="btn-hud">
+                    ▲
+                    <span>Nose Down</span>
+                </button>
+                <button id="btn-pitch-up" class="btn-hud">
+                    ▼
+                    <span>Nose Up</span>
+                </button>
+            </div>
+            <div class="control-group">
+                <button id="btn-pedal" class="btn-hud pedal" disabled>
+                    ⚙️
+                    <span>Pedal</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- TITLE SCREEN OVERLAY -->
+        <div id="title-screen" class="screen-overlay">
+            <div class="ui-panel panel-card">
+                <h1 class="title-logo">Birdman Glide</h1>
+                <p class="subtitle">鳥人間滑空シミュレーター 2D</p>
+                
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5;">
+                    プラットフォームを駆け抜け、空へ飛び立て！<br>
+                    翼の迎角（AoA）を制御し、揚力と抗力を操って滑空せよ。
+                </p>
+
+                <button id="btn-start" class="btn-primary">FLIGHT START</button>
+
+                <div class="leaderboard-title">SESSION RECORDS</div>
+                <ul id="leaderboard" class="leaderboard-list">
+                    <li class="leaderboard-item" style="color: var(--text-muted); text-align: center; justify-content: center;">記録はありません</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- RUN-UP / READY SCREEN OVERLAY -->
+        <div id="run-screen" class="screen-overlay hidden">
+            <div class="ui-panel panel-card">
+                <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.8rem; margin-bottom: 10px; color: var(--accent-orange);">RUN UP PHASE</h2>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">
+                    左右キー（<kbd class="kbd-hint">A</kbd> / <kbd class="kbd-hint">D</kbd> または <kbd class="kbd-hint">←</kbd> / <kbd class="kbd-hint">→</kbd>）を交互に連打して助走速度を上げろ！<br>
+                    スマホは下の「RUN」ボタンを連打！
+                </p>
+                
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 1.2rem; margin-bottom: 5px;">RUN SPEED</div>
+                <div id="run-speed-text" style="font-family: 'Orbitron', sans-serif; font-size: 2.2rem; font-weight: bold; color: var(--accent-blue); margin-bottom: 10px;">0.0 m/s</div>
+                
+                <div class="run-bar-outer">
+                    <div id="run-bar" class="run-bar-inner"></div>
+                </div>
+
+                <div style="margin-top: 25px; display: flex; justify-content: center; gap: 15px;">
+                    <button id="btn-run-left" class="btn-hud" style="width: 72px; height: 72px; font-size: 1.5rem; border-color: var(--accent-orange);">◀</button>
+                    <button id="btn-run-right" class="btn-hud" style="width: 72px; height: 72px; font-size: 1.5rem; border-color: var(--accent-orange);">▶</button>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 15px;">※ 交互にタップすると加速します</p>
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN OVERLAY -->
+        <div id="result-screen" class="screen-overlay hidden">
+            <div class="ui-panel result-container">
+                <h2 style="font-family: 'Orbitron', sans-serif; font-size: 2rem; color: var(--accent-red);">SPLASH DOWN</h2>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 5px;">着水！今回の飛行記録</p>
+                
+                <div id="result-distance" class="result-distance">0.00 m</div>
+                
+                <div class="result-details">
+                    <div class="result-row">
+                        <span class="hud-label">獲得ポイント (Credits)</span>
+                        <span id="res-credits" style="color: var(--accent-green); font-weight: bold;">+0 Pt</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="hud-label">最大高度 (Max Altitude)</span>
+                        <span id="res-max-altitude">0.0 m</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="hud-label">最大対気速度 (Max Airspeed)</span>
+                        <span id="res-max-speed">0.0 m/s</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="hud-label">最良滑空比 (Best L/D)</span>
+                        <span id="res-best-ld">0.0</span>
+                    </div>
+                </div>
+
+                <button id="btn-to-garage" class="btn-primary">GO TO GARAGE / UPGRADE</button>
+            </div>
+        </div>
+
+        <!-- GARAGE / UPGRADE SCREEN OVERLAY -->
+        <div id="garage-screen" class="screen-overlay hidden">
+            <div class="ui-panel garage-container">
+                <div class="garage-header">
+                    <h2 class="garage-title">GARAGE & UPGRADES</h2>
+                    <div class="bank-info">
+                        <span>Credits:</span>
+                        <span id="garage-credits">0</span>
+                        <span>Pt</span>
+                    </div>
+                </div>
+                
+                <div class="upgrades-grid">
+                    <!-- Wing Area Upgrade -->
+                    <div class="upgrade-card">
+                        <div class="upgrade-info">
+                            <div class="upgrade-icon">📐</div>
+                            <div class="upgrade-details">
+                                <div class="upgrade-name">翼面積拡大 (Wing Area)</div>
+                                <div class="upgrade-desc">翼を広げて揚力を増やし、低速でも落ちにくくします。</div>
+                                <div class="upgrade-stats">
+                                    <span class="upgrade-level">Lv <span id="wing-lv">1</span></span>
+                                    <span>揚力 +15%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="upgrade-action">
+                            <span id="wing-cost-container" class="upgrade-cost"><span id="wing-cost">100</span> Pt</span>
+                            <button id="btn-upgrade-wing" class="btn-upgrade">強化</button>
+                        </div>
+                    </div>
+
+                    <!-- Weight Reduction Upgrade -->
+                    <div class="upgrade-card">
+                        <div class="upgrade-info">
+                            <div class="upgrade-icon">🎈</div>
+                            <div class="upgrade-details">
+                                <div class="upgrade-name">機体軽量化 (Weight Reduction)</div>
+                                <div class="upgrade-desc">炭素繊維などを用いて機体を軽量化し、重力の影響を軽減します。</div>
+                                <div class="upgrade-stats">
+                                    <span class="upgrade-level">Lv <span id="weight-lv">1</span></span>
+                                    <span>重量 -10%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="upgrade-action">
+                            <span id="weight-cost-container" class="upgrade-cost"><span id="weight-cost">150</span> Pt</span>
+                            <button id="btn-upgrade-weight" class="btn-upgrade">強化</button>
+                        </div>
+                    </div>
+
+                    <!-- Pilot Running Strength Upgrade -->
+                    <div class="upgrade-card">
+                        <div class="upgrade-info">
+                            <div class="upgrade-icon">🏃</div>
+                            <div class="upgrade-details">
+                                <div class="upgrade-name">脚力強化 (Pilot Power)</div>
+                                <div class="upgrade-desc">助走時の脚力を強化し、飛び立つ瞬間の初速を向上させます。</div>
+                                <div class="upgrade-stats">
+                                    <span class="upgrade-level">Lv <span id="run-lv">1</span></span>
+                                    <span>初速 +12%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="upgrade-action">
+                            <span id="run-cost-container" class="upgrade-cost"><span id="run-cost">80</span> Pt</span>
+                            <button id="btn-upgrade-run" class="btn-upgrade">強化</button>
+                        </div>
+                    </div>
+
+                    <!-- Pedal Propeller Upgrade -->
+                    <div class="upgrade-card">
+                        <div class="upgrade-info">
+                            <div class="upgrade-icon">⚙️</div>
+                            <div class="upgrade-details">
+                                <div class="upgrade-name">人力プロペラ (Pedal Propeller)</div>
+                                <div class="upgrade-desc">プロペラを装着。飛行中にスタミナを消費して推進力を得ます。</div>
+                                <div class="upgrade-stats">
+                                    <span class="upgrade-level">Lv <span id="prop-lv">0</span></span>
+                                    <span>推進力 <span id="prop-desc-stat">未開放</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="upgrade-action">
+                            <span id="prop-cost-container" class="upgrade-cost"><span id="prop-cost">300</span> Pt</span>
+                            <button id="btn-upgrade-prop" class="btn-upgrade">解放</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <button id="btn-back-title" class="btn-primary" style="flex: 1; background: linear-gradient(135deg, #475569 0%, #334155 100%); box-shadow: none;">タイトルへ</button>
+                    <button id="btn-launch" class="btn-primary" style="flex: 2; background: linear-gradient(135deg, var(--accent-green) 0%, #059669 100%); box-shadow: var(--glow-shadow-green);">NEXT FLIGHT (テイクオフ)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script for the game -->
+    <script src="game.js"></script>
+</body>
+</html>
